@@ -1,0 +1,19 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { formatDate, minRead, postPath, splitId, ui } from '../i18n';
+
+interface Props {
+  post: CollectionEntry<'posts'>;
+}
+
+const { post } = Astro.props;
+const { locale, slug } = splitId(post.id);
+const t = ui(locale);
+---
+<a class="post-card" href={postPath(locale, slug)} data-tag={post.data.tag}>
+  <span class="post-tag">{t.tags[post.data.tag]}</span>
+  <span class="post-title">{post.data.title}</span>
+  <span class="post-excerpt">{post.data.description}</span>
+  <span class="post-meta">{formatDate(post.data.date, locale)} · {minRead(locale, post.data.readingTime)}</span>
+  <span class="post-cta">{t.readArticle}</span>
+</a>

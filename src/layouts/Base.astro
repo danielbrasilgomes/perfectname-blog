@@ -1,0 +1,127 @@
+---
+import '../styles/blog.css';
+import { HTML_LANG, LOCALES, LOCALE_LABEL, MAIN_SITE, OG_LOCALE, homePath, ui, type Locale } from '../i18n';
+
+interface Props {
+  locale: Locale;
+  title: string;
+  description: string;
+  /** Path of this page in every locale that has it, e.g. { en: '/x/', pt: '/pt/x/' }. */
+  alternates: Partial<Record<Locale, string>>;
+  ogType?: 'website' | 'article';
+  jsonLd?: Record<string, unknown>[];
+}
+
+const { locale, title, description, alternates, ogType = 'website', jsonLd = [] } = Astro.props;
+const t = ui(locale);
+const site = Astro.site ?? new URL('https://blog.perfectname.net');
+const abs = (p: string) => new URL(p, site).href;
+const canonical = abs(alternates[locale] ?? Astro.url.pathname);
+const xDefault = alternates.en ?? alternates[locale];
+const tryHref = `${MAIN_SITE}/`;
+---
+<!doctype html>
+<html lang={HTML_LANG[locale]} data-alternates={JSON.stringify(alternates)}>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{title}</title>
+  <meta name="description" content={description} />
+  <link rel="canonical" href={canonical} />
+  {LOCALES.filter((l) => alternates[l]).map((l) => (
+    <link rel="alternate" hreflang={HTML_LANG[l]} href={abs(alternates[l]!)} />
+  ))}
+  {xDefault && <link rel="alternate" hreflang="x-default" href={abs(xDefault)} />}
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="sitemap" href="/sitemap-index.xml" />
+  <meta property="og:type" content={ogType} />
+  <meta property="og:site_name" content="PerfectName" />
+  <meta property="og:title" content={title} />
+  <meta property="og:description" content={description} />
+  <meta property="og:url" content={canonical} />
+  <meta property="og:locale" content={OG_LOCALE[locale]} />
+  <meta name="twitter:card" content="summary" />
+  <meta name="theme-color" content="#4F46E5" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@700;800&family=Inter:wght@300;400;500;600&display=swap" />
+  {jsonLd.map((data) => <script type="application/ld+json" set:html={JSON.stringify(data)} />)}
+
+  <!-- Language: follow the visitor's saved choice, otherwise the browser language. -->
+  <script is:inline>
+    (function () {
+      try {
+        var alt = JSON.parse(document.documentElement.getAttribute('data-alternates') || '{}');
+        var current = document.documentElement.lang.slice(0, 2);
+        var saved = localStorage.getItem('pnb_lang');
+        var want = saved;
+        if (!want) {
+          var langs = navigator.languages || [navigator.language || 'en'];
+          for (var i = 0; i < langs.length; i++) {
+            var l = String(langs[i]).slice(0, 2).toLowerCase();
+            if (l === 'en' || l === 'pt' || l === 'es') { want = l; break; }
+          }
+        }
+        if (want && want !== current && alt[want]) location.replace(alt[want] + location.search + location.hash);
+      } catch (e) {}
+    })();
+  </script>
+
+  <!-- Google tag (same properties as perfectname.net) -->
+  <script is:inline async src="https://www.googletagmanager.com/gtag/js?id=G-8LSS970N6C"></script>
+  <script is:inline>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-8LSS970N6C');
+    gtag('config', 'AW-617508563');
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">{t.skip}</a>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href={homePath(locale)} aria-label={t.siteTitle}>
+        <img src="/favicon.svg" alt="" width="30" height="30" />
+        <span class="brand-name">Perfect<span>Name</span></span>
+        <span class="brand-blog">Blog</span>
+      </a>
+      <div class="header-actions">
+        <nav class="lang-switch" aria-label={t.language}>
+          {LOCALES.map((l) =>
+            alternates[l] ? (
+              <a href={alternates[l]} hreflang={HTML_LANG[l]} lang={HTML_LANG[l]} data-lang={l}
+                 class={l === locale ? 'on' : undefined} aria-current={l === locale ? 'true' : undefined}>{LOCALE_LABEL[l]}</a>
+            ) : null
+          )}
+        </nav>
+        <a class="btn-grad" href={tryHref}>{t.tryFree}</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <slot />
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <span>© {new Date().getFullYear()} <a href={tryHref}>PerfectName</a> · perfectname.net</span>
+      <nav class="footer-links">
+        <a href={`${MAIN_SITE}/about`}>{t.about}</a>
+        <a href={`${MAIN_SITE}/contact`}>{t.contact}</a>
+        <a href={`${MAIN_SITE}/terms`}>{t.terms}</a>
+        <a href={`${MAIN_SITE}/privacy`}>{t.privacy}</a>
+      </nav>
+    </div>
+  </footer>
+
+  <script is:inline>
+    // Remember an explicit language choice so the auto-redirect respects it.
+    document.addEventListener('click', function (e) {
+      var a = e.target.closest && e.target.closest('[data-lang]');
+      if (a) { try { localStorage.setItem('pnb_lang', a.getAttribute('data-lang')); } catch (err) {} }
+    });
+  </script>
+</body>
+</html>

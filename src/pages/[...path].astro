@@ -1,0 +1,165 @@
+---
+import type { GetStaticPaths } from 'astro';
+import { getCollection, render, type CollectionEntry } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import PostCard from '../components/PostCard.astro';
+import {
+  HTML_LANG, LOCALES, MAIN_SITE, TOOL_BY_TAG, formatDate, homePath, minRead, postPath, splitId, ui,
+  type Locale, type Tag,
+} from '../i18n';
+
+type Post = CollectionEntry<'posts'>;
+type Props =
+  | { kind: 'list'; locale: Locale; posts: Post[] }
+  | { kind: 'post'; locale: Locale; post: Post; slug: string; related: Post[]; alternates: Partial<Record<Locale, string>> };
+
+export const getStaticPaths = (async () => {
+  // getStaticPaths runs in isolation: keep everything it needs inside it.
+  const byNewest = (a: Post, b: Post) =>
+    b.data.date.getTime() - a.data.date.getTime() || a.data.title.localeCompare(b.data.title);
+  const all = (await getCollection('posts', (p) => !p.data.draft)).sort(byNewest);
+  const paths = [];
+
+  for (const locale of LOCALES) {
+    const posts = all.filter((p) => splitId(p.id).locale === locale);
+    const prefix = locale === 'en' ? '' : `${locale}/`;
+
+    paths.push({ params: { path: locale === 'en' ? undefined : locale }, props: { kind: 'list' as const, locale, posts } });
+
+    for (const post of posts) {
+      const { slug } = splitId(post.id);
+      const sameTag = posts.filter((p) => p !== post && p.data.tag === post.data.tag);
+      const others = posts.filter((p) => p !== post && p.data.tag !== post.data.tag);
+      const related = [...sameTag, ...others].slice(0, 3);
+      const alternates: Partial<Record<Locale, string>> = {};
+      for (const l of LOCALES) {
+        if (all.some((p) => p.id === `${l}/${slug}`)) alternates[l] = postPath(l, slug);
+      }
+      paths.push({ params: { path: `${prefix}${slug}` }, props: { kind: 'post' as const, locale, post, slug, related, alternates } });
+    }
+  }
+  return paths;
+}) satisfies GetStaticPaths;
+
+const props = Astro.props as Props;
+const { locale } = props;
+const t = ui(locale);
+const site = Astro.site ?? new URL('https://blog.perfectname.net');
+
+const listAlternates = Object.fromEntries(LOCALES.map((l) => [l, homePath(l)])) as Record<Locale, string>;
+const tagsInUse: Tag[] =
+  props.kind === 'list' ? [...new Set(props.posts.map((p) => p.data.tag))] : [];
+
+let Content: Awaited<ReturnType<typeof render>>['Content'] | null = null;
+let jsonLd: Record<string, unknown>[] = [];
+if (props.kind === 'post') {
+  ({ Content } = await render(props.post));
+  const d = props.post.data;
+  const url = new URL(postPath(locale, props.slug), site).href;
+  jsonLd = [
+    {
+      '@context': 'https://schema.org',
+      '@type': 'BlogPosting',
+      headline: d.title,
+      description: d.description,
+      inLanguage: HTML_LANG[locale],
+      datePublished: d.date.toISOString().slice(0, 10),
+      dateModified: (d.updated ?? d.date).toISOString().slice(0, 10),
+      mainEntityOfPage: url,
+      url,
+      author: { '@type': 'Organization', name: 'PerfectName', url: MAIN_SITE },
+      publisher: { '@type': 'Organization', name: 'PerfectName', url: MAIN_SITE },
+    },
+  ];
+  if (d.faq.length) {
+    jsonLd.push({
+      '@context': 'https://schema.org',
+      '@type': 'FAQPage',
+      mainEntity: d.faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
+    });
+  }
+}
+---
+{props.kind === 'list' ? (
+  <Base locale={locale} title={t.metaTitle} description={t.metaDescription} alternates={listAlternates}>
+    <section class="hero">
+      <span class="eyebrow">{t.eyebrow}</span>
+      <h1>{t.heroTitle}</h1>
+      <p>{t.heroText}</p>
+    </section>
+
+    <div class="filter-bar" role="group" aria-label={t.filterLabel}>
+      <button type="button" class="chip on" data-filter="all" aria-pressed="true">{t.all}</button>
+      {tagsInUse.map((tag) => (
+        <button type="button" class="chip" data-filter={tag} aria-pressed="false">{t.tags[tag]}</button>
+      ))}
+    </div>
+
+    <div class="posts-grid">
+      {props.posts.map((post) => <PostCard post={post} />)}
+    </div>
+
+    <script is:inline>
+      document.querySelectorAll('[data-filter]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var tag = btn.getAttribute('data-filter');
+          document.querySelectorAll('[data-filter]').forEach(function (b) {
+            var on = b === btn;
+            b.classList.toggle('on', on);
+            b.setAttribute('aria-pressed', on ? 'true' : 'false');
+          });
+          document.querySelectorAll('.post-card').forEach(function (card) {
+            card.hidden = tag !== 'all' && card.getAttribute('data-tag') !== tag;
+          });
+        });
+      });
+    </script>
+  </Base>
+) : (
+  <Base locale={locale} title={`${props.post.data.title} | PerfectName`} description={props.post.data.description}
+        alternates={props.alternates} ogType="article" jsonLd={jsonLd}>
+    <article class="article">
+      <a class="back-link" href={homePath(locale)}>{t.backToBlog}</a>
+      <span class="eyebrow">{t.tags[props.post.data.tag]}</span>
+      <h1>{props.post.data.title}</h1>
+      <p class="article-meta">
+        <time datetime={props.post.data.date.toISOString().slice(0, 10)}>{formatDate(props.post.data.date, locale)}</time>
+        <span aria-hidden="true">·</span>
+        <span>{minRead(locale, props.post.data.readingTime)}</span>
+      </p>
+
+      <div class="prose">
+        {Content && <Content />}
+      </div>
+
+      <aside class="cta-box">
+        <h2>{props.post.data.cta?.title ?? t.ctaFallbackTitle}</h2>
+        <p>{props.post.data.cta?.text ?? t.ctaFallbackText}</p>
+        <a class="btn-white" href={props.post.data.cta?.href ?? TOOL_BY_TAG[props.post.data.tag]}>
+          {props.post.data.cta?.label ?? t.ctaFallbackLabel} →
+        </a>
+      </aside>
+
+      {props.post.data.faq.length > 0 && (
+        <section class="faq">
+          <h2>{t.faqTitle}</h2>
+          {props.post.data.faq.map((f) => (
+            <details>
+              <summary>{f.q}</summary>
+              <p>{f.a}</p>
+            </details>
+          ))}
+        </section>
+      )}
+    </article>
+
+    {props.related.length > 0 && (
+      <section class="related">
+        <h2>{t.related}</h2>
+        <div class="posts-grid">
+          {props.related.map((post) => <PostCard post={post} />)}
+        </div>
+      </section>
+    )}
+  </Base>
+)}

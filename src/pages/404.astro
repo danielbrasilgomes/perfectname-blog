@@ -1,0 +1,14 @@
+---
+import Base from '../layouts/Base.astro';
+import { homePath, ui } from '../i18n';
+
+const t = ui('en');
+---
+<Base locale="en" title={`${t.notFoundTitle} | PerfectName Blog`} description={t.notFoundText} alternates={{}}>
+  <section class="hero">
+    <span class="eyebrow">404</span>
+    <h1>{t.notFoundTitle}</h1>
+    <p>{t.notFoundText}</p>
+    <p><a class="btn-grad" href={homePath('en')}>{t.backToBlog}</a></p>
+  </section>
+</Base>
