@@ -47,12 +47,14 @@ const tryHref = `${MAIN_SITE}/`;
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@700;800&family=Inter:wght@300;400;500;600&display=swap" />
   {jsonLd.map((data) => <script type="application/ld+json" set:html={JSON.stringify(data)} />)}
 
-  <!-- Language: follow the visitor's saved choice, otherwise the browser language. -->
+  <!-- Language: English pages follow the visitor's saved choice, otherwise the browser language.
+       A /pt/ or /es/ URL was chosen on purpose (switcher, shared link, perfectname.net), so it stays. -->
   <script is:inline>
     (function () {
       try {
         var alt = JSON.parse(document.documentElement.getAttribute('data-alternates') || '{}');
         var current = document.documentElement.lang.slice(0, 2);
+        if (current !== 'en') return;
         var saved = localStorage.getItem('pnb_lang');
         var want = saved;
         if (!want) {
