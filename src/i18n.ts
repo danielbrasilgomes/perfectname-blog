@@ -4,7 +4,6 @@ export type Tag = 'business' | 'baby' | 'usernames' | 'passwords' | 'projects';
 
 export const HTML_LANG: Record<Locale, string> = { en: 'en', pt: 'pt-BR', es: 'es' };
 export const OG_LOCALE: Record<Locale, string> = { en: 'en_US', pt: 'pt_BR', es: 'es_ES' };
-export const LOCALE_LABEL: Record<Locale, string> = { en: 'EN', pt: 'PT', es: 'ES' };
 
 export const MAIN_SITE = 'https://perfectname.net';
 
@@ -47,7 +46,6 @@ const EN = {
     ctaFallbackTitle: 'Find your perfect name',
     ctaFallbackText: 'Business, baby, project and username ideas in seconds — free, no account needed.',
     ctaFallbackLabel: 'Open PerfectName',
-    language: 'Language',
     skip: 'Skip to content',
     about: 'About',
     contact: 'Contact',
@@ -80,7 +78,6 @@ const UI: Record<Locale, UIStrings> = {
     ctaFallbackTitle: 'Encontre o nome perfeito',
     ctaFallbackText: 'Ideias de nomes de empresa, bebê, projeto e usuário em segundos — grátis, sem cadastro.',
     ctaFallbackLabel: 'Abrir o PerfectName',
-    language: 'Idioma',
     skip: 'Pular para o conteúdo',
     about: 'Sobre',
     contact: 'Contato',
@@ -108,7 +105,6 @@ const UI: Record<Locale, UIStrings> = {
     ctaFallbackTitle: 'Encuentra el nombre perfecto',
     ctaFallbackText: 'Ideas de nombres de empresa, bebé, proyecto y usuario en segundos — gratis, sin registro.',
     ctaFallbackLabel: 'Abrir PerfectName',
-    language: 'Idioma',
     skip: 'Saltar al contenido',
     about: 'Nosotros',
     contact: 'Contacto',

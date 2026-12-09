@@ -1,6 +1,6 @@
 ---
 import '../styles/blog.css';
-import { HTML_LANG, LOCALES, LOCALE_LABEL, MAIN_SITE, OG_LOCALE, homePath, ui, type Locale } from '../i18n';
+import { HTML_LANG, LOCALES, MAIN_SITE, OG_LOCALE, homePath, ui, type Locale } from '../i18n';
 
 interface Props {
   locale: Locale;
@@ -47,22 +47,19 @@ const tryHref = `${MAIN_SITE}/`;
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@700;800&family=Inter:wght@300;400;500;600&display=swap" />
   {jsonLd.map((data) => <script type="application/ld+json" set:html={JSON.stringify(data)} />)}
 
-  <!-- Language: English pages follow the visitor's saved choice, otherwise the browser language.
-       A /pt/ or /es/ URL was chosen on purpose (switcher, shared link, perfectname.net), so it stays. -->
+  <!-- Language: English pages follow the browser / device language.
+       A /pt/ or /es/ URL was chosen on purpose (search result, shared link, perfectname.net), so it stays. -->
   <script is:inline>
     (function () {
       try {
         var alt = JSON.parse(document.documentElement.getAttribute('data-alternates') || '{}');
         var current = document.documentElement.lang.slice(0, 2);
         if (current !== 'en') return;
-        var saved = localStorage.getItem('pnb_lang');
-        var want = saved;
-        if (!want) {
-          var langs = navigator.languages || [navigator.language || 'en'];
-          for (var i = 0; i < langs.length; i++) {
-            var l = String(langs[i]).slice(0, 2).toLowerCase();
-            if (l === 'en' || l === 'pt' || l === 'es') { want = l; break; }
-          }
+        var want = null;
+        var langs = navigator.languages || [navigator.language || 'en'];
+        for (var i = 0; i < langs.length; i++) {
+          var l = String(langs[i]).slice(0, 2).toLowerCase();
+          if (l === 'en' || l === 'pt' || l === 'es') { want = l; break; }
         }
         if (want && want !== current && alt[want]) location.replace(alt[want] + location.search + location.hash);
       } catch (e) {}
@@ -89,14 +86,6 @@ const tryHref = `${MAIN_SITE}/`;
         <span class="brand-blog">Blog</span>
       </a>
       <div class="header-actions">
-        <nav class="lang-switch" aria-label={t.language}>
-          {LOCALES.map((l) =>
-            alternates[l] ? (
-              <a href={alternates[l]} hreflang={HTML_LANG[l]} lang={HTML_LANG[l]} data-lang={l}
-                 class={l === locale ? 'on' : undefined} aria-current={l === locale ? 'true' : undefined}>{LOCALE_LABEL[l]}</a>
-            ) : null
-          )}
-        </nav>
         <a class="btn-grad" href={tryHref}>{t.tryFree}</a>
       </div>
     </div>
@@ -117,13 +106,5 @@ const tryHref = `${MAIN_SITE}/`;
       </nav>
     </div>
   </footer>
-
-  <script is:inline>
-    // Remember an explicit language choice so the auto-redirect respects it.
-    document.addEventListener('click', function (e) {
-      var a = e.target.closest && e.target.closest('[data-lang]');
-      if (a) { try { localStorage.setItem('pnb_lang', a.getAttribute('data-lang')); } catch (err) {} }
-    });
-  </script>
 </body>
 </html>

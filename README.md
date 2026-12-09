@@ -4,7 +4,7 @@ Static blog for **blog.perfectname.net**, built with [Astro](https://astro.build
 Every article links back to the tools at [perfectname.net](https://perfectname.net).
 
 - English at the root (`/slug/`), Portuguese under `/pt/` and Spanish under `/es/`.
-- On the first visit the page follows the browser language; picking EN/PT/ES in the header is remembered.
+- English pages follow the browser / device language; a `/pt/` or `/es/` link stays in its language.
 - Each page declares its translations with `hreflang`, plus `BlogPosting` and `FAQPage` structured data.
 - No server code, no secrets: the build output is plain HTML and CSS.
 
@@ -30,7 +30,7 @@ src/content/posts/pt/my-new-post.md   ->  /pt/my-new-post/
 src/content/posts/es/my-new-post.md   ->  /es/my-new-post/
 ```
 
-A language can be left out; the switcher then only shows the languages that exist.
+A language can be left out; `hreflang` then only lists the languages that exist.
 
 Front matter (checked at build time by `src/content.config.ts`):
 
